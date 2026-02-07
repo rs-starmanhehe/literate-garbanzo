@@ -29,7 +29,9 @@ import {
     Languages,
     Zap,
     Layers,
-    Clock
+    Clock,
+    RefreshCw,
+    BadgeDollarSign,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
@@ -80,6 +82,25 @@ export function APIKeyDashboard() {
     const expireAt = info.expire_at ? dayjs.unix(info.expire_at) : null;
     const isExpired = expireAt ? expireAt.isBefore(dayjs()) : false;
     const daysUntilExpire = expireAt ? expireAt.diff(dayjs(), 'day') : null;
+
+    // Flat-fee & auto-reset helpers
+    const isFlatFee = info.is_flat_fee ?? false;
+    const autoResetQuota = info.auto_reset_quota ?? false;
+    const nextResetTime = info.next_reset_time ? dayjs.unix(info.next_reset_time) : null;
+
+    const humanDuration = (seconds: number | undefined): string => {
+        if (!seconds || seconds <= 0) return '-';
+        if (seconds >= 86400 && seconds % 86400 === 0) {
+            const d = seconds / 86400;
+            return d === 1 ? t('everyDay') : `${d} ${t('days')}`;
+        }
+        if (seconds >= 3600 && seconds % 3600 === 0) {
+            const h = seconds / 3600;
+            return h === 1 ? t('everyHour') : `${h} ${t('hours')}`;
+        }
+        const m = Math.round(seconds / 60);
+        return m === 1 ? t('everyMinute') : `${m} ${t('minutes')}`;
+    };
 
     const supportedModels = info.supported_models
         ? info.supported_models
@@ -145,7 +166,7 @@ export function APIKeyDashboard() {
                                     />
                                 </div>
                                 {/* Expiry & Quota inline */}
-                                <div className="mt-auto pt-6 text-sm">
+                                <div className="mt-auto pt-6 text-sm space-y-3">
                                     <div className="flex items-center justify-between">
                                         <span className="flex items-center gap-2 text-muted-foreground"><Calendar className="w-4 h-4" />{t('expireAt')}</span>
                                         {expireAt ? (
@@ -158,6 +179,23 @@ export function APIKeyDashboard() {
                                             <span className="font-medium">{t('neverExpire')}</span>
                                         )}
                                     </div>
+                                    {isFlatFee && (
+                                        <div className="flex items-center justify-between">
+                                            <span className="flex items-center gap-2 text-muted-foreground"><BadgeDollarSign className="w-4 h-4" />{t('billing')}</span>
+                                            <span className="text-xs bg-chart-2/15 text-chart-2 px-2 py-0.5 rounded-full font-medium">{t('flatFee')}</span>
+                                        </div>
+                                    )}
+                                    {autoResetQuota && (
+                                        <div className="flex items-center justify-between">
+                                            <span className="flex items-center gap-2 text-muted-foreground"><RefreshCw className="w-4 h-4" />{t('quotaReset')}</span>
+                                            <span className="font-medium">
+                                                {humanDuration(info.reset_duration)}
+                                                {nextResetTime && (
+                                                    <span className="ml-2 text-xs bg-secondary px-2 py-0.5 rounded-full">{nextResetTime.format('MM-DD HH:mm')} UTC</span>
+                                                )}
+                                            </span>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                             {/* Right: Quota visual */}
@@ -168,7 +206,7 @@ export function APIKeyDashboard() {
                                     <AnimatedNumber value={stats.total_cost.formatted.value} />
                                     <span className="text-lg font-normal text-muted-foreground ml-1">{stats.total_cost.formatted.unit}</span>
                                 </div>
-                                {maxCost > 0 && (
+                                {maxCost > 0 && !isFlatFee && (
                                     <div className="mt-4">
                                         <Progress value={Math.min(100, (usedCost / maxCost) * 100)} className="h-4 *:data-[slot=progress-indicator]:bg-chart-1" />
                                         <div className="flex justify-between text-sm text-muted-foreground mt-1">

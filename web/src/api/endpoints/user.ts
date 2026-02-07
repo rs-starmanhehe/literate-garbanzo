@@ -107,9 +107,20 @@ export const useAuthStore = create<AuthState>()(
                     const endpoint = isAPIKeyAuth ? '/api/v1/apikey/login' : '/api/v1/user/status';
                     await apiClient.get<unknown>(endpoint);
                     set({ isAuthenticated: true, isLoading: false });
-                } catch (error) {
-                    logger.error('认证验证失败:', error);
-                    get().logout();
+                } catch (error: unknown) {
+                    // Only logout on 401 Unauthorized — the key/session is truly invalid.
+                    // Transient errors (network, 5xx, 403 quota-exceeded) should NOT
+                    // kick the user out of the dashboard.
+                    const code = (error && typeof error === 'object' && 'code' in error) ? (error as { code: number }).code : 0;
+                    if (code === 401) {
+                        logger.error('认证验证失败:', error);
+                        get().logout();
+                    } else {
+                        // Non-auth error — keep the session alive so the user can still
+                        // view their dashboard / usage stats.
+                        logger.error('认证检查遇到非授权错误，保持登录状态:', error);
+                        set({ isAuthenticated: true, isLoading: false });
+                    }
                 }
             },
 

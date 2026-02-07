@@ -41,7 +41,16 @@
         "neverExpire": "永不过期",
         "daysLeft": "天后到期",
         "expired": "已过期",
-        "supportedModels": "支持的模型"
+        "supportedModels": "支持的模型",
+        "billing": "计费方式",
+        "flatFee": "固定费用",
+        "quotaReset": "额度重置",
+        "everyDay": "每天",
+        "everyHour": "每小时",
+        "everyMinute": "每分钟",
+        "days": "天",
+        "hours": "小时",
+        "minutes": "分钟"
     },
     "navbar": {
         "home": "主页",

@@ -41,7 +41,16 @@
         "neverExpire": "Never",
         "daysLeft": "days left",
         "expired": "Expired",
-        "supportedModels": "Supported Models"
+        "supportedModels": "Supported Models",
+        "billing": "Billing",
+        "flatFee": "Flat Fee",
+        "quotaReset": "Quota Reset",
+        "everyDay": "Daily",
+        "everyHour": "Hourly",
+        "everyMinute": "Every minute",
+        "days": "days",
+        "hours": "hours",
+        "minutes": "minutes"
     },
     "navbar": {
         "home": "Home",
