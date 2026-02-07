@@ -302,6 +302,26 @@ func StatsAPIKeyReset(apiKeyID int) error {
 	return nil
 }
 
+// StatsAPIKeyResetAndSave resets the API-key stats in cache AND immediately
+// persists the zeroed record to the database so that the reset survives a
+// server restart and is visible to any code that reads the DB directly.
+func StatsAPIKeyResetAndSave(ctx context.Context, apiKeyID int) error {
+	zeroed := model.StatsAPIKey{
+		APIKeyID: apiKeyID,
+	}
+	statsAPIKeyCache.Set(apiKeyID, zeroed)
+
+	// Remove from the "needs update" set — we are saving right now.
+	statsAPIKeyCacheNeedUpdateLock.Lock()
+	delete(statsAPIKeyCacheNeedUpdate, apiKeyID)
+	statsAPIKeyCacheNeedUpdateLock.Unlock()
+
+	if err := db.GetDB().WithContext(ctx).Save(&zeroed).Error; err != nil {
+		return fmt.Errorf("failed to persist api key stats reset: %w", err)
+	}
+	return nil
+}
+
 func StatsChannelDel(id int) error {
 	if _, ok := statsChannelCache.Get(id); !ok {
 		return nil
